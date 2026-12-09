@@ -355,3 +355,4 @@ MigrationBackup/
 /Solutions/Vellum.Cli/Properties/launchSettings.json
 _codeCoverage/
 _packages/
+/.zf/**/extensions/

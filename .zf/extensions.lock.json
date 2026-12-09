@@ -1,0 +1,49 @@
+{
+  "lockVersion": 1,
+  "extensions": {
+    "ZeroFailed.Build.Common": {
+      "source": {
+        "type": "git",
+        "folderPath": "module",
+        "preRelease": false,
+        "repository": "https://github.com/zerofailed/ZeroFailed.Build.Common"
+      },
+      "requested": "[1.0.0,2.0.0)",
+      "resolved": "5a635730903a720e5b3c70e563553cd97585a574",
+      "resolvedRef": "refs/tags/1.2.5",
+      "contentHash": "sha256:9362b56553e5b4ea95309ad3519688597e5a57b34037460eeeba4fa8d638efd8",
+      "direct": false,
+      "requiredBy": [
+        "ZeroFailed.Build.DotNet"
+      ]
+    },
+    "ZeroFailed.Build.DotNet": {
+      "source": {
+        "type": "git",
+        "folderPath": "module",
+        "repository": "https://github.com/zerofailed/ZeroFailed.Build.DotNet"
+      },
+      "requested": "main",
+      "resolved": "eed68a24dbeec366b7cae9e85d38afe39d90c5bf",
+      "contentHash": "sha256:2f21371d3045f98d08ea60065d0c053a9b2307e0ca6c6f6bbead171d1e3f615d",
+      "direct": true,
+      "requiredBy": []
+    },
+    "ZeroFailed.DevOps.Common": {
+      "source": {
+        "type": "git",
+        "folderPath": "module",
+        "preRelease": false,
+        "repository": "https://github.com/zerofailed/ZeroFailed.DevOps.Common"
+      },
+      "requested": "[2.0.0,3.0.0)",
+      "resolved": "e749e0d23df3bc97379f4944eefdcd4f04de80af",
+      "resolvedRef": "refs/tags/2.4.4",
+      "contentHash": "sha256:ded9af114b08f20770d5706653e11ec82b5dd351ac118a8ef89d2a0fc4c24f3f",
+      "direct": false,
+      "requiredBy": [
+        "ZeroFailed.Build.Common"
+      ]
+    }
+  }
+}
