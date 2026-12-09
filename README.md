@@ -76,7 +76,7 @@ NOT IMPLEMENTED YET `vellum-cli plugins list available` - Lists available vellum
 
 `vellum-cli plugins list` - Lists installed vellum-cli plugins.
 
-`vellum-cli plugins clear` - Deletes everything installed in the vellum-cli plugin folder (`endjin/vellum-cli/plugins` under the .NET `ApplicationData` folder: `%APPDATA%` on Windows, `$XDG_CONFIG_HOME` or `~/.config` on Linux and macOS). It never deletes directories listed in `VELLUM_CLI_PLUGIN_PATHS`.
+`vellum-cli plugins clear` - Deletes everything installed in the vellum-cli plugin folder (`endjin/vellum-cli/plugins` under the .NET `ApplicationData` folder: `%APPDATA%` on Windows, `$XDG_CONFIG_HOME` or `~/.config` on Linux, and `~/Library/Application Support` on macOS). It never deletes directories listed in `VELLUM_CLI_PLUGIN_PATHS`.
 
 `vellum-cli new --template-name <TEMPLATE NAME> [--path <PATH>]` - Will create a new file based on the template name selected. The location is derived by convention based on the template content-type, but can be overriden by the `--path` option. 
 
