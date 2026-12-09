@@ -23,7 +23,7 @@ $SkipInit = $false
 $SkipVersion = $false
 $SkipBuild = $false
 $CleanBuild = $Clean
-$SkipTest = $true
+$SkipTest = $false
 $SkipTestReport = $false
 $SkipAnalysis = $false
 $SkipPackage = $false
@@ -41,6 +41,12 @@ $ProjectsToPublish = @(
 $NuSpecFilesToPackage = @(
     "Solutions/Vellum.Cli.Cloudinary/Vellum.Cli.Cloudinary.nuspec"
     "Solutions/Vellum.Cli.Tinify/Vellum.Cli.Tinify.nuspec"
+)
+# Coverlet also instruments referenced packages that ship PDBs (e.g. Spectre.Console, GitHubActionsTestLogger),
+# whose source paths do not exist locally and cause ReportGenerator warnings, so only report on our own assemblies.
+$IncludeAssembliesInCodeCoverage = @(
+    "vellum-cli"
+    "Vellum.Cli*"
 )
 
 # Synopsis: Build, Test and Package
