@@ -6,6 +6,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Reflection;
 
 using McMaster.NETCore.Plugins;
 using Microsoft.Extensions.FileSystemGlobbing;
@@ -52,16 +53,33 @@ public class CommandPluginHost : ICommandPluginHost
         }
 
         List<ICommandPlugin> plugins = [];
+        List<PluginLoadFailure> failures = [];
         try
         {
-            foreach (PluginLoader loader in loaders)
+            foreach ((PluginLoader loader, FileInfo file) in loaders.Zip(files.DistinctBy(x => x.Name)))
             {
+                Type[] types;
+
+                try
+                {
+                    types = loader.LoadDefaultAssembly().GetTypes();
+                }
+                catch (ReflectionTypeLoadException exception)
+                {
+                    // Keep whatever types did load, and record why the rest did not,
+                    // rather than abandoning every plugin because of one bad assembly.
+                    types = exception.Types.Where(t => t != null).ToArray()!;
+                    failures.Add(new PluginLoadFailure(file.FullName, exception.LoaderExceptions.Where(e => e != null).Select(e => e!.Message).Distinct().ToList()));
+                }
+                catch (Exception exception) when (exception is BadImageFormatException or FileLoadException or FileNotFoundException)
+                {
+                    failures.Add(new PluginLoadFailure(file.FullName, [exception.Message]));
+                    continue;
+                }
+
                 int pluginCountBefore = plugins.Count;
 
-                foreach (Type pluginType in loader
-                             .LoadDefaultAssembly()
-                             .GetTypes()
-                             .Where(t => typeof(ICommandPlugin).IsAssignableFrom(t) && !t.IsAbstract))
+                foreach (Type pluginType in types.Where(IsPluginType))
                 {
                     // This assumes the implementation of IPlugin has a parameterless constructor
                     if (Activator.CreateInstance(pluginType) is ICommandPlugin plugin)
@@ -85,6 +103,14 @@ public class CommandPluginHost : ICommandPluginHost
             files.Clear();
         }
 
+        this.Failures = failures;
+
         return plugins;
     }
+
+    public IReadOnlyList<PluginLoadFailure> Failures { get; private set; } = [];
+
+    private static bool IsPluginType(Type t) => typeof(ICommandPlugin).IsAssignableFrom(t) && !t.IsAbstract;
 }
+
+public record PluginLoadFailure(string AssemblyPath, IReadOnlyList<string> Errors);
