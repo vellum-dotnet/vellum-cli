@@ -107,6 +107,26 @@ public class CommandPluginHostSpecs
         AssertContextNameIdentifiesLoader(file, name);
     }
 
+    [Test]
+    public void DiscoverSkipsAMissingDirectoryAndCarriesOn()
+    {
+        string missing = System.IO.Path.Combine(this.root, "missing");
+        string bad = System.IO.Path.Combine(this.root, "bad");
+        Directory.CreateDirectory(bad);
+        File.WriteAllText(System.IO.Path.Combine(bad, "bogus.dll"), "not an assembly");
+
+        CommandPluginHost host = new();
+
+        Assert.DoesNotThrow(() => host.Discover([new DirectoryPath(missing), new DirectoryPath(bad)]));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(host.Failures, Has.Count.EqualTo(1), "discovery should continue past the missing directory");
+            Assert.That(host.Failures[0].AssemblyPath, Does.EndWith("bogus.dll"));
+            Assert.That(host.MissingDirectories, Is.EqualTo(new[] { System.IO.Path.GetFullPath(missing) }));
+        });
+    }
+
     private static List<AssemblyLoadContext> LiveContextsNamed(string name) =>
         AssemblyLoadContext.All.Where(c => string.Equals(c.Name, name, StringComparison.Ordinal)).ToList();
 

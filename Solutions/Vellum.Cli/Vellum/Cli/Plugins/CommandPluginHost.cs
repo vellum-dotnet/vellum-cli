@@ -24,13 +24,20 @@ public class CommandPluginHost : ICommandPluginHost
         Matcher matcher = new();
         matcher.AddInclude("*.dll");
 
-        DirectoryInfo commonDir = new(AppContext.BaseDirectory);
+        List<string> missing = [];
+        this.MissingDirectories = missing;
 
         foreach (DirectoryPath directoryPath in pluginPaths)
         {
-            string result = System.IO.Path.GetRelativePath(directoryPath.FullPath, commonDir.FullName);
-            string relPath = System.IO.Path.Combine(commonDir.FullName, result, directoryPath.FullPath);
-            string fullPath = System.IO.Path.GetFullPath(relPath);
+            // A relative path resolves against the current directory.
+            string fullPath = System.IO.Path.GetFullPath(directoryPath.FullPath);
+
+            if (!Directory.Exists(fullPath))
+            {
+                // Matching would silently find nothing; record it so the user can be told.
+                missing.Add(fullPath);
+                continue;
+            }
 
             PatternMatchingResult matches = matcher.Execute(new DirectoryInfoWrapper(new DirectoryInfo(fullPath)));
 
@@ -110,6 +117,8 @@ public class CommandPluginHost : ICommandPluginHost
     }
 
     public IReadOnlyList<PluginLoadFailure> Failures { get; private set; } = [];
+
+    public IReadOnlyList<string> MissingDirectories { get; private set; } = [];
 
     private static bool IsPluginType(Type t) => typeof(ICommandPlugin).IsAssignableFrom(t) && !t.IsAbstract;
 }

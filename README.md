@@ -76,7 +76,7 @@ NOT IMPLEMENTED YET `vellum-cli plugins list available` - Lists available vellum
 
 `vellum-cli plugins list` - Lists installed vellum-cli plugins.
 
-`vellum-cli plugins clear` - Deletes everything installed in the vellum-cli plugin folder (`plugins` under the vellum-cli app folder in your roaming `AppData`). It never deletes directories listed in `VELLUM_CLI_PLUGIN_PATHS`.
+`vellum-cli plugins clear` - Deletes everything installed in the vellum-cli plugin folder (`endjin/vellum-cli/plugins` under the .NET `ApplicationData` folder: `%APPDATA%` on Windows, `$XDG_CONFIG_HOME` or `~/.config` on Linux and macOS). It never deletes directories listed in `VELLUM_CLI_PLUGIN_PATHS`.
 
 `vellum-cli new --template-name <TEMPLATE NAME> [--path <PATH>]` - Will create a new file based on the template name selected. The location is derived by convention based on the template content-type, but can be overriden by the `--path` option. 
 
@@ -88,7 +88,21 @@ NOT IMPLEMENTED YET `vellum-cli plugins list available` - Lists available vellum
 
 To load a plugin you have built yourself, set `VELLUM_CLI_PLUGIN_PATHS` to the directory that contains the plugin's build output. Separate several directories with the platform path separator (`;` on Windows, `:` on Linux and macOS). When the variable is set, `vellum-cli` loads plugins only from those directories, not from the installed plugin folder.
 
-`$env:VELLUM_CLI_PLUGIN_PATHS = "D:\vellum-cli\Solutions\Vellum.Cli.Cloudinary\bin\Debug\net8.0"`
+A relative entry is resolved against the current directory, so it depends on where you run `vellum-cli`. If a directory does not exist, `vellum-cli` skips it and prints a warning. If you set the variable permanently (for example in a shell profile), use absolute paths.
+
+A pair of double quotes around an entry is removed, so `set VELLUM_CLI_PLUGIN_PATHS="C:\My Plugins"` in Windows `cmd`, which keeps the quotes in the value, works. A lone quote is left as it is. An entry can't contain the path separator, even inside quotes.
+
+If the variable is empty or contains only whitespace, it counts as unset and `vellum-cli` loads the installed plugins. If it is set but holds no usable entry, for example `""` or only separators (`;`), `vellum-cli` loads no plugins at all, including installed ones, and prints no warning.
+
+The examples below use the output path `bin\Debug\net8.0` (`bin/Debug/net8.0` on Linux and macOS). That is the path `dotnet build Solutions/Vellum.Cli.sln` produces, so run that command from the repository root first. Building a single project writes to `bin\net8.0` instead, and an old `bin\Debug` folder from an earlier solution build could then be loaded by mistake.
+
+From the repository root, on Windows:
+
+`$env:VELLUM_CLI_PLUGIN_PATHS = "Solutions\Vellum.Cli.Cloudinary\bin\Debug\net8.0"`
+
+On Linux and macOS:
+
+`export VELLUM_CLI_PLUGIN_PATHS="Solutions/Vellum.Cli.Cloudinary/bin/Debug/net8.0"`
 
 ### Cloudinary
 

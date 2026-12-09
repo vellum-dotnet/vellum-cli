@@ -57,6 +57,19 @@ public static class Program
             }
         }
 
+        if (pluginHost.MissingDirectories.Count > 0)
+        {
+            foreach (string missingDirectory in pluginHost.MissingDirectories)
+            {
+                AnsiConsole.MarkupLine($"[yellow]WARNING: plugin directory not found, skipped: {Markup.Escape(missingDirectory)}[/]");
+            }
+
+            if (!string.IsNullOrWhiteSpace(System.Environment.GetEnvironmentVariable(FileSystemRoamingProfileAppEnvironment.PluginPathsEnvironmentVariable)))
+            {
+                AnsiConsole.MarkupLine($"[grey]Check {FileSystemRoamingProfileAppEnvironment.PluginPathsEnvironmentVariable}. Relative entries are resolved from the current directory.[/]");
+            }
+        }
+
         ServiceCollection registrations = [];
         registrations.ConfigureDependencies();
 
