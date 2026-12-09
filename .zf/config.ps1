@@ -1,0 +1,70 @@
+<#
+This build process uses the 'ZeroFailed.Build.DotNet' extension to build, package and publish
+the Vellum CLI and its plugins.
+#>
+
+$zerofailedExtensions = @(
+    @{
+        # References the extension from its GitHub repository. The commit that is used is recorded in
+        # '.zf/extensions.lock.json'. To move to a newer commit, delete '.zf/extensions/' and run the build locally.
+        Name = "ZeroFailed.Build.DotNet"
+        GitRepository = "https://github.com/zerofailed/ZeroFailed.Build.DotNet"
+        GitRef = "main"
+    }
+)
+
+# Load the tasks and process
+. ZeroFailed.tasks -ZfPath $here/.zf
+
+#
+# Build process control options
+#
+$SkipInit = $false
+$SkipVersion = $false
+$SkipBuild = $false
+$CleanBuild = $Clean
+$SkipTest = $true
+$SkipTestReport = $false
+$SkipAnalysis = $false
+$SkipPackage = $false
+
+#
+# Build process configuration
+#
+$SolutionToBuild = (Resolve-Path (Join-Path $here "./Solutions/Vellum.Cli.sln")).Path
+# The plugins are published, then packaged with their .nuspec files, which pick up the published files
+# from '_packages/<project name>/'
+$ProjectsToPublish = @(
+    "Solutions/Vellum.Cli.Cloudinary/Vellum.Cli.Cloudinary.csproj"
+    "Solutions/Vellum.Cli.Tinify/Vellum.Cli.Tinify.csproj"
+)
+$NuSpecFilesToPackage = @(
+    "Solutions/Vellum.Cli.Cloudinary/Vellum.Cli.Cloudinary.nuspec"
+    "Solutions/Vellum.Cli.Tinify/Vellum.Cli.Tinify.nuspec"
+)
+
+# Synopsis: Build, Test and Package
+task . FullBuild
+
+#
+# Build Process Extensibility Points - uncomment and implement as required
+#
+
+# task RunFirst {}
+# task PreInit {}
+# task PostInit {}
+# task PreVersion {}
+# task PostVersion {}
+# task PreBuild {}
+# task PostBuild {}
+# task PreTest {}
+# task PostTest {}
+# task PreTestReport {}
+# task PostTestReport {}
+# task PreAnalysis {}
+# task PostAnalysis {}
+# task PrePackage {}
+# task PostPackage {}
+# task PrePublish {}
+# task PostPublish {}
+# task RunLast {}
