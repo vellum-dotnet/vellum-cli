@@ -23,6 +23,7 @@ public class FileSystemRoamingProfileAppEnvironment : IAppEnvironment
     public const string AppOrgName = "endjin";
     public const string ConfigurationDirectorName = "configuration";
     public const string PluginsDirectoryName = "plugins";
+    public const string PluginPathsEnvironmentVariable = "VELLUM_CLI_PLUGIN_PATHS";
     public const string TemplatesDirectoryName = "templates";
     public const string NuGetFileName = "NuGet.Config";
 
@@ -63,6 +64,21 @@ public class FileSystemRoamingProfileAppEnvironment : IAppEnvironment
     {
         get
         {
+            // Lets a locally built plugin be loaded without a debugger attached, e.g.
+            // VELLUM_CLI_PLUGIN_PATHS=D:\vellum-cli\Solutions\Vellum.Cli.Cloudinary\bin\Debug\net8.0
+            // Separate several paths with the platform path separator (';' on Windows).
+            string? overridePaths = System.Environment.GetEnvironmentVariable(PluginPathsEnvironmentVariable);
+
+            if (!string.IsNullOrWhiteSpace(overridePaths))
+            {
+                foreach (string dir in overridePaths.Split(System.IO.Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+                {
+                    yield return dir;
+                }
+
+                yield break;
+            }
+
             if (Debugger.IsAttached)
             {
                 string? directory = AppContext.BaseDirectory;
