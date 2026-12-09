@@ -76,11 +76,19 @@ NOT IMPLEMENTED YET `vellum-cli plugins list available` - Lists available vellum
 
 `vellum-cli plugins list` - Lists installed vellum-cli plugins.
 
+`vellum-cli plugins clear` - Deletes everything installed in the vellum-cli plugin folder (`plugins` under the vellum-cli app folder in your roaming `AppData`). It never deletes directories listed in `VELLUM_CLI_PLUGIN_PATHS`.
+
 `vellum-cli new --template-name <TEMPLATE NAME> [--path <PATH>]` - Will create a new file based on the template name selected. The location is derived by convention based on the template content-type, but can be overriden by the `--path` option. 
 
 ## Plugins
 
 `vellum-cli` supports external plugins.
+
+### Loading a locally built plugin
+
+To load a plugin you have built yourself, set `VELLUM_CLI_PLUGIN_PATHS` to the directory that contains the plugin's build output. Separate several directories with the platform path separator (`;` on Windows, `:` on Linux and macOS). When the variable is set, `vellum-cli` loads plugins only from those directories, not from the installed plugin folder.
+
+`$env:VELLUM_CLI_PLUGIN_PATHS = "D:\vellum-cli\Solutions\Vellum.Cli.Cloudinary\bin\Debug\net8.0"`
 
 ### Cloudinary
 

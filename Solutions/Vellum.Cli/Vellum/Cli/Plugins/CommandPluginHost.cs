@@ -21,7 +21,6 @@ public class CommandPluginHost : ICommandPluginHost
     public List<ICommandPlugin> Discover(IEnumerable<DirectoryPath> pluginPaths)
     {
         List<FileInfo> files = [];
-        List<PluginLoader> loaders = [];
         Matcher matcher = new();
         matcher.AddInclude("*.dll");
 
@@ -41,22 +40,24 @@ public class CommandPluginHost : ICommandPluginHost
             }
         }
 
+        List<ICommandPlugin> plugins = [];
+        List<PluginLoadFailure> failures = [];
+
+        // Assigned up front so that failures collected before an unexpected exception are still reported.
+        this.Failures = failures;
+
         foreach (FileInfo file in files.DistinctBy(x => x.Name))
         {
+            // Created outside the try: if this throws there is no loader for the finally to dispose.
             PluginLoader loader = PluginLoader.CreateFromAssemblyFile(
                 file.FullName,
                 isUnloadable: true,
                 sharedTypes: [typeof(ICommandPlugin)],
                 config => config.EnableHotReload = true);
 
-            loaders.Add(loader);
-        }
+            bool keepLoader = false;
 
-        List<ICommandPlugin> plugins = [];
-        List<PluginLoadFailure> failures = [];
-        try
-        {
-            foreach ((PluginLoader loader, FileInfo file) in loaders.Zip(files.DistinctBy(x => x.Name)))
+            try
             {
                 Type[] types;
 
@@ -73,6 +74,7 @@ public class CommandPluginHost : ICommandPluginHost
                 }
                 catch (Exception exception) when (exception is BadImageFormatException or FileLoadException or FileNotFoundException)
                 {
+                    // The finally block below disposes the loader.
                     failures.Add(new PluginLoadFailure(file.FullName, [exception.Message]));
                     continue;
                 }
@@ -91,19 +93,18 @@ public class CommandPluginHost : ICommandPluginHost
                 // Disposing a loader unloads its AssemblyLoadContext. A plugin's dependencies
                 // (e.g. Newtonsoft.Json for CloudinaryDotNet) are loaded lazily when its
                 // commands run, so the loader must stay alive for as long as the plugin is used.
-                if (plugins.Count == pluginCountBefore)
+                keepLoader = plugins.Count > pluginCountBefore;
+            }
+            finally
+            {
+                // Runs on every path (continue, no plugins, or an exception escaping Discover),
+                // so only loaders whose plugins are returned to the caller stay alive.
+                if (!keepLoader)
                 {
                     loader.Dispose();
                 }
             }
         }
-        finally
-        {
-            loaders.Clear();
-            files.Clear();
-        }
-
-        this.Failures = failures;
 
         return plugins;
     }
