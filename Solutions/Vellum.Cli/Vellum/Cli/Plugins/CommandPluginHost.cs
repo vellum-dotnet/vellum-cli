@@ -56,6 +56,8 @@ public class CommandPluginHost : ICommandPluginHost
         {
             foreach (PluginLoader loader in loaders)
             {
+                int pluginCountBefore = plugins.Count;
+
                 foreach (Type pluginType in loader
                              .LoadDefaultAssembly()
                              .GetTypes()
@@ -68,7 +70,13 @@ public class CommandPluginHost : ICommandPluginHost
                     }
                 }
 
-                loader.Dispose();
+                // Disposing a loader unloads its AssemblyLoadContext. A plugin's dependencies
+                // (e.g. Newtonsoft.Json for CloudinaryDotNet) are loaded lazily when its
+                // commands run, so the loader must stay alive for as long as the plugin is used.
+                if (plugins.Count == pluginCountBefore)
+                {
+                    loader.Dispose();
+                }
             }
         }
         finally
