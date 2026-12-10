@@ -4,12 +4,17 @@ the Vellum CLI and its plugins.
 #>
 
 $zerofailedExtensions = @(
+    # References the extension from its GitHub repository. The commit that is used is recorded in
+    # '.zf/extensions.lock.json'. To move to a newer commit, delete '.zf/extensions/' and run the build locally.
     @{
-        # References the extension from its GitHub repository. The commit that is used is recorded in
-        # '.zf/extensions.lock.json'. To move to a newer commit, delete '.zf/extensions/' and run the build locally.
         Name = "ZeroFailed.Build.DotNet"
         GitRepository = "https://github.com/zerofailed/ZeroFailed.Build.DotNet"
-        GitRef = "main"
+        MinimumVersion = "2.5.1"
+    }
+    @{
+        Name = "ZeroFailed.Build.GitHub"
+        GitRepository = "https://github.com/zerofailed/ZeroFailed.Build.GitHub"
+        MinimumVersion = "1.0.3"
     }
 )
 
@@ -48,6 +53,13 @@ $IncludeAssembliesInCodeCoverage = @(
     "vellum-cli"
     "Vellum.Cli*"
 )
+
+#
+# GitHub release configuration ('ZeroFailed.Build.GitHub')
+#
+# The release is created in the Publish stage, which only runs for 'FullBuildAndPublish'. '$CreateGitHubRelease'
+# is not set here, so that CI can turn the release off with the 'ZF_GITHUB_SKIP_CREATE_RELEASE' environment variable.
+$PublishNuGetPackagesAsGitHubReleaseArtefacts = $true
 
 # Synopsis: Build, Test and Package
 task . FullBuild
