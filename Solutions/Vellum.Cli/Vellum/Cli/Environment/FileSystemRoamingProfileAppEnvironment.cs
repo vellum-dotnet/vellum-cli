@@ -138,6 +138,16 @@ public class FileSystemRoamingProfileAppEnvironment : IAppEnvironment
         }
     }
 
+    public DirectoryPath ConfigurationPath
+    {
+        get { return System.IO.Path.Combine(this.AppPath.ToString()!, ConfigurationDirectorName); }
+    }
+
+    public FilePath NuGetConfigFilePath
+    {
+        get { return System.IO.Path.Combine(this.ConfigurationPath.ToString()!, NuGetFileName); }
+    }
+
     /// <summary>
     /// Splits a <see cref="PluginPathsEnvironmentVariable"/> value into directories, resolving
     /// relative entries against <paramref name="baseDirectory"/>.
@@ -160,23 +170,6 @@ public class FileSystemRoamingProfileAppEnvironment : IAppEnvironment
             .Where(entry => !string.IsNullOrWhiteSpace(entry))
             .Select(entry => new DirectoryPath(System.IO.Path.GetFullPath(entry, baseDirectory)))
             .ToList();
-    }
-
-    private static string StripSurroundingQuotes(string entry)
-    {
-        return entry.Length >= 2 && entry[0] == '"' && entry[^1] == '"'
-            ? entry[1..^1]
-            : entry;
-    }
-
-    public DirectoryPath ConfigurationPath
-    {
-        get { return System.IO.Path.Combine(this.AppPath.ToString()!, ConfigurationDirectorName); }
-    }
-
-    public FilePath NuGetConfigFilePath
-    {
-        get { return System.IO.Path.Combine(this.ConfigurationPath.ToString()!, NuGetFileName); }
     }
 
     public void Clean()
@@ -224,5 +217,12 @@ public class FileSystemRoamingProfileAppEnvironment : IAppEnvironment
                Directory.Exists(this.ConfigurationPath.ToString()) &&
                Directory.Exists(this.TemplatesPath.ToString()) &&
                Directory.Exists(this.PluginPath.ToString());
+    }
+
+    private static string StripSurroundingQuotes(string entry)
+    {
+        return entry.Length >= 2 && entry[0] == '"' && entry[^1] == '"'
+            ? entry[1..^1]
+            : entry;
     }
 }
