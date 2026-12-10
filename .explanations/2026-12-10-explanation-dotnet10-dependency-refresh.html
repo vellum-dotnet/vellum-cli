@@ -387,7 +387,7 @@ if (contentType != null)
 
 <p>The README gained a requirements section (.NET 10 runtime for 0.3.0 and later), a "building from source" section covering the SDK pin and CPM rules, and the <code>net10.0</code> paths. Two ADRs record the decisions: <code>docs/adr/0001</code> for the .NET 10 target and SDK pin, and <code>docs/adr/0002</code> for central package management.</p>
 
-<div class="callout warn"><strong>What the version number has to say.</strong> Dropping net8 from <code>Vellum.Cli.Abstractions</code>, a public package, breaks any consumer still on net8. The PR therefore carries <code>+semver: minor</code>, so GitVersion produces 0.3.0 rather than 0.2.16. The plugin host itself stays compatible the other way: the published 0.2.15 plugins, built for net8, load into the new net10 host without warnings.</div>
+<div class="callout warn"><strong>What the version number has to say.</strong> Dropping net8 from <code>Vellum.Cli.Abstractions</code>, a public package, breaks any consumer still on net8. The PR therefore raises <code>next-version</code> in <code>GitVersion.yml</code> from 0.2 to 0.3, so GitVersion produces 0.3.0 rather than 0.2.16. The plugin host itself stays compatible the other way: the published 0.2.15 plugins, built for net8, load into the new net10 host without warnings.</div>
 
 <!-- ============================================================ -->
 <h2 id="quiz">4. Quiz</h2>

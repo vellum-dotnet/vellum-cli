@@ -40,8 +40,8 @@ None configured. Treat these as the equivalent triggers.
 ## Common operations
 
 - Turn the feature off: no flag. The TFM is a build property.
-- Before merge, open items (not yet done when this was reviewed): the PR's GitHub Actions run is green on `10.0.x`; open `Solutions/Vellum.Cli.sln` once in Visual Studio and check for NU1008; the PR description (and so the squash commit) carries `+semver: minor`.
-- Before the tag is trusted: the build of the merge commit must report version 0.3.0. A local build without the marker reports 0.2.15. If it says 0.2.x, stop and fix the version before the tag build publishes.
+- Before merge, open items (not yet done when this was reviewed): the PR's GitHub Actions run is green on `10.0.x`; open `Solutions/Vellum.Cli.sln` once in Visual Studio and check for NU1008; `GitVersion.yml` has `next-version: "0.3"` (raised from "0.2" in this PR).
+- Before the tag is trusted: the build of the merge commit must report version 0.3.0. The version comes from `next-version` in `GitVersion.yml`. If the build says 0.2.x, check that file (an endjin pr-autoflow refresh can reset it), and stop before the tag build publishes.
 - Pre-release check: run the `build` workflow manually with `forcePublish: true` to publish a prerelease to GitHub Packages (no release created), then smoke test the install from that feed.
 - Local pre-merge install check (PowerShell 7, Windows needs .NET 10 installed): build with `./build.ps1`, then run the install from outside the repo, because the repo's `NuGet.config` source mapping makes `--add-source` fail inside it:
 

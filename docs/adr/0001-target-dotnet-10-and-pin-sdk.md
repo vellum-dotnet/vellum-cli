@@ -23,5 +23,5 @@ The packable projects build with `TreatWarningsAsErrors=true` and `LangVersion=l
 - Local builds and CI use the same SDK major, so warnings-as-errors behave the same in both, and `packages.lock.json` is generated consistently.
 - Developers need a 10.0.x SDK. A machine with only a newer major (for example SDK 11) fails fast with a clear message.
 - Plugin authors must build against `net10.0` or lower. Plugins and the tool are released together; a plugin built for net10 does not load in an older net8 host.
-- Dropping `net8.0` from `Vellum.Cli.Abstractions` is a breaking change for net8 consumers and should be reflected in the release version.
+- Dropping `net8.0` from `Vellum.Cli.Abstractions` is a breaking change for net8 consumers. The release is 0.3.0: `next-version` in `GitVersion.yml` is raised from "0.2" to "0.3".
 - The next LTS move (.NET 12) changes `global.json`, `build.yml` and every csproj TFM in one change, following this ADR.
