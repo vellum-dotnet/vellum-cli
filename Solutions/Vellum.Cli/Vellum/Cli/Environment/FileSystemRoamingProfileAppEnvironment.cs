@@ -23,6 +23,7 @@ public class FileSystemRoamingProfileAppEnvironment : IAppEnvironment
     public const string AppOrgName = "endjin";
     public const string ConfigurationDirectorName = "configuration";
     public const string PluginsDirectoryName = "plugins";
+    public const string PluginPathsEnvironmentVariable = "VELLUM_CLI_PLUGIN_PATHS";
     public const string TemplatesDirectoryName = "templates";
     public const string NuGetFileName = "NuGet.Config";
 
@@ -34,6 +35,27 @@ public class FileSystemRoamingProfileAppEnvironment : IAppEnvironment
                                                  </packageSources>
                                              </configuration>
                                              """;
+
+    private readonly Func<string, string?> getEnvironmentVariable;
+    private readonly Func<string> getCurrentDirectory;
+
+    public FileSystemRoamingProfileAppEnvironment()
+        : this(System.Environment.GetEnvironmentVariable, Directory.GetCurrentDirectory)
+    {
+    }
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="FileSystemRoamingProfileAppEnvironment"/> class
+    /// that reads environment variables and the current directory through the given functions,
+    /// so specs can supply them without changing process-wide state.
+    /// </summary>
+    /// <param name="getEnvironmentVariable">Returns the value of the named environment variable, or <see langword="null"/>.</param>
+    /// <param name="getCurrentDirectory">Returns the directory that relative <see cref="PluginPathsEnvironmentVariable"/> entries are resolved against.</param>
+    public FileSystemRoamingProfileAppEnvironment(Func<string, string?> getEnvironmentVariable, Func<string> getCurrentDirectory)
+    {
+        this.getEnvironmentVariable = getEnvironmentVariable ?? throw new ArgumentNullException(nameof(getEnvironmentVariable));
+        this.getCurrentDirectory = getCurrentDirectory ?? throw new ArgumentNullException(nameof(getCurrentDirectory));
+    }
 
     public DirectoryPath AppPath
     {
@@ -63,6 +85,23 @@ public class FileSystemRoamingProfileAppEnvironment : IAppEnvironment
     {
         get
         {
+            // Lets a locally built plugin be loaded without a debugger attached, e.g.
+            // VELLUM_CLI_PLUGIN_PATHS=D:\vellum-cli\Solutions\Vellum.Cli.Cloudinary\bin\Debug\net8.0
+            // Separate several paths with the platform path separator (';' on Windows).
+            // Relative entries are resolved against the current directory, and surrounding
+            // double quotes are removed from each entry.
+            string? overridePaths = this.getEnvironmentVariable(PluginPathsEnvironmentVariable);
+
+            if (!string.IsNullOrWhiteSpace(overridePaths))
+            {
+                foreach (DirectoryPath dir in ResolveOverridePaths(overridePaths, this.getCurrentDirectory()))
+                {
+                    yield return dir;
+                }
+
+                yield break;
+            }
+
             if (Debugger.IsAttached)
             {
                 string? directory = AppContext.BaseDirectory;
@@ -97,6 +136,37 @@ public class FileSystemRoamingProfileAppEnvironment : IAppEnvironment
                 }
             }
         }
+    }
+
+    /// <summary>
+    /// Splits a <see cref="PluginPathsEnvironmentVariable"/> value into directories, resolving
+    /// relative entries against <paramref name="baseDirectory"/>.
+    /// </summary>
+    /// <remarks>
+    /// Each entry is trimmed. If it then starts and ends with a double quote, as Windows <c>cmd</c>
+    /// keeps them in <c>set VELLUM_CLI_PLUGIN_PATHS="C:\My Plugins"</c>, the quotes are removed and the
+    /// text between them is used unchanged. Entries that are empty after this are skipped. A lone or
+    /// unmatched quote is left in place. The value is split before quotes are removed, so a quoted
+    /// entry can't contain the separator.
+    /// </remarks>
+    /// <param name="value">The entries, separated by <see cref="System.IO.Path.PathSeparator"/>.</param>
+    /// <param name="baseDirectory">A fully qualified directory that relative entries are resolved against.</param>
+    /// <returns>The absolute directory for each non-empty entry.</returns>
+    public static IEnumerable<DirectoryPath> ResolveOverridePaths(string value, string baseDirectory)
+    {
+        return value
+            .Split(System.IO.Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Select(StripSurroundingQuotes)
+            .Where(entry => !string.IsNullOrWhiteSpace(entry))
+            .Select(entry => new DirectoryPath(System.IO.Path.GetFullPath(entry, baseDirectory)))
+            .ToList();
+    }
+
+    private static string StripSurroundingQuotes(string entry)
+    {
+        return entry.Length >= 2 && entry[0] == '"' && entry[^1] == '"'
+            ? entry[1..^1]
+            : entry;
     }
 
     public DirectoryPath ConfigurationPath

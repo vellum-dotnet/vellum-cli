@@ -2,8 +2,8 @@
 // Copyright (c) Endjin Limited. All rights reserved.
 // </copyright>
 
+using System;
 using System.Collections.Generic;
-using System.Reflection;
 using System.Threading.Tasks;
 
 using Microsoft.Extensions.DependencyInjection;
@@ -36,9 +36,38 @@ public static class Program
         {
             commandPlugins = pluginHost.Discover(appEnvironment.PluginPaths);
         }
-        catch (ReflectionTypeLoadException)
+        catch (Exception exception)
         {
-            AnsiConsole.MarkupLine("[red]ERROR: One or more of your plugins are not compatible. Please run vellum-cli plugins clean[/]");
+            AnsiConsole.MarkupLine("[red]ERROR: plugin discovery failed. Run 'vellum-cli plugins clear' and reinstall your plugins.[/]");
+            AnsiConsole.WriteException(exception);
+        }
+
+        if (pluginHost.Failures.Count > 0)
+        {
+            AnsiConsole.MarkupLine("[yellow]WARNING: one or more plugin assemblies could not be fully loaded. If a plugin command is missing, run 'vellum-cli plugins clear' and reinstall it.[/]");
+
+            foreach (PluginLoadFailure failure in pluginHost.Failures)
+            {
+                AnsiConsole.MarkupLine($"[yellow]  {Markup.Escape(failure.AssemblyPath)}[/]");
+
+                foreach (string error in failure.Errors)
+                {
+                    AnsiConsole.MarkupLine($"[grey]    {Markup.Escape(error)}[/]");
+                }
+            }
+        }
+
+        if (pluginHost.MissingDirectories.Count > 0)
+        {
+            foreach (string missingDirectory in pluginHost.MissingDirectories)
+            {
+                AnsiConsole.MarkupLine($"[yellow]WARNING: plugin directory not found, skipped: {Markup.Escape(missingDirectory)}[/]");
+            }
+
+            if (!string.IsNullOrWhiteSpace(System.Environment.GetEnvironmentVariable(FileSystemRoamingProfileAppEnvironment.PluginPathsEnvironmentVariable)))
+            {
+                AnsiConsole.MarkupLine($"[grey]Check {FileSystemRoamingProfileAppEnvironment.PluginPathsEnvironmentVariable}. Relative entries are resolved from the current directory.[/]");
+            }
         }
 
         ServiceCollection registrations = [];
