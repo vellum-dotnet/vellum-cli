@@ -24,6 +24,7 @@ permissions:
   actions: write  # enable cache clean-up
   checks: write  # enable test result annotations
   contents: write  # enable creating releases
+  id-token: write  # enable NuGet.org Trusted Publishing (OIDC)
   issues: read
   packages: write  # enable publishing packages
   pull-requests: write  # enable test result annotations
@@ -47,8 +48,13 @@ jobs:
         environmentVariablesYaml: |
           ZF_BUILD_DOTNET_NUGET_PUBLISH_SOURCE: "${{ startsWith(github.ref, 'refs/tags/') && 'https://api.nuget.org/v3/index.json' || format('https://nuget.pkg.github.com/{0}/index.json', github.repository_owner) }}"
           ZF_GITHUB_SKIP_CREATE_RELEASE: "${{ !startsWith(github.ref, 'refs/tags/') }}"
+          # nuget.org uses Trusted Publishing (a short-lived key from a GitHub OIDC token), so it is only enabled for tagged builds.
+          # The user is the NuGet.org profile name (not email) of whoever created the Trusted Publishing policy.
+          ZF_BUILD_DOTNET_NUGET_USE_TRUSTED_PUBLISHING: ${{ startsWith(github.ref, 'refs/tags/') && vars.ZF_BUILD_DOTNET_NUGET_USE_TRUSTED_PUBLISHING || 'false' }}
+          ZF_BUILD_DOTNET_NUGET_TRUSTED_PUBLISHING_USER: "${{ vars.ZF_BUILD_DOTNET_NUGET_TRUSTED_PUBLISHING_USER }}"
         secretsYaml: |
-          NUGET_API_KEY: "${{ startsWith(github.ref, 'refs/tags/') && secrets.NUGET_APIKEY || secrets.BUILD_PUBLISHER_PAT }}"
+          # An API key is only needed for GitHub Packages; nuget.org uses Trusted Publishing
+          NUGET_API_KEY: "${{ !startsWith(github.ref, 'refs/tags/') && secrets.BUILD_PUBLISHER_PAT || '' }}"
         secretsEncryptionKey: ${{ secrets.SHARED_WORKFLOW_KEY }}
 
     - uses: endjin/Endjin.RecommendedPractices.GitHubActions/actions/run-build-process@main
