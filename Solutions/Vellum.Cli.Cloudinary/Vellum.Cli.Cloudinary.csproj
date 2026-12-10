@@ -21,11 +21,11 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="Endjin.RecommendedPractices.GitHub" Version="2.1.18">
+    <PackageReference Include="Endjin.RecommendedPractices.GitHub">
       <PrivateAssets>all</PrivateAssets>
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
     </PackageReference>
-    <PackageReference Include="CloudinaryDotNet" Version="1.27.1" />
+    <PackageReference Include="CloudinaryDotNet" />
   </ItemGroup>
 
 	<ItemGroup>
