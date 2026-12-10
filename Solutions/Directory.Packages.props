@@ -3,8 +3,8 @@
     NuGet Central Package Management: every package version used by the projects in this folder is declared here.
     PackageReference items in the csproj files must not carry a Version attribute.
 
-    StyleCop.Analyzers and Roslynator.Analyzers are injected by Endjin.RecommendedPractices with their own versions
-    and are intentionally not listed here (see docs/adr/0002).
+    StyleCop.Analyzers and Roslynator.Analyzers are added by Endjin.RecommendedPractices. Directory.Build.targets
+    makes them use the versions below instead of the package's own (see docs/adr/0002).
 
     After changing a version here, run a restore so that Vellum.Cli/packages.lock.json is rewritten, and commit both together.
   -->
@@ -14,6 +14,8 @@
 
   <ItemGroup Label="Build">
     <PackageVersion Include="Endjin.RecommendedPractices.GitHub" Version="2.1.18" />
+    <PackageVersion Include="Roslynator.Analyzers" Version="4.13.1" />
+    <PackageVersion Include="StyleCop.Analyzers" Version="1.2.0-beta.556" />
   </ItemGroup>
 
   <ItemGroup Label="Product">
