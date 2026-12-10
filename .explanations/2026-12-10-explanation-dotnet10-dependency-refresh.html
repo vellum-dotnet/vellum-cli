@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Explained: vellum-cli moves to .NET 10, with central package management</title>
+<style>
+  :root {
+    --ink: #1d2330; --muted: #5b6475; --line: #d9dee7; --bg: #fbfaf7; --card: #ffffff;
+    --accent: #2b5fb4; --accent-soft: #e8effb; --old: #a33a2a; --old-soft: #fbeceb;
+    --new: #1f7a4d; --new-soft: #e7f5ee; --warn: #8a5a00; --warn-soft: #fff4dc;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+    font: 17px/1.65 Georgia, "Iowan Old Style", "Times New Roman", serif; }
+  main { max-width: 860px; margin: 0 auto; padding: 2rem 1.25rem 5rem; }
+  h1, h2, h3 { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; line-height: 1.25; }
+  h1 { font-size: 2rem; margin-bottom: .3rem; }
+  h2 { font-size: 1.5rem; margin-top: 3.2rem; padding-top: 1rem; border-top: 2px solid var(--line); }
+  h3 { font-size: 1.12rem; margin-top: 2rem; }
+  .subtitle { color: var(--muted); margin-top: 0; }
+  code { font-family: ui-monospace, "Cascadia Code", Consolas, monospace; font-size: .86em;
+    background: #eef0f4; padding: .08em .32em; border-radius: 4px; }
+  pre { white-space: pre; overflow-x: auto; background: #1f2430; color: #e6e9ef;
+    padding: 1rem 1.1rem; border-radius: 8px; font: 13.5px/1.5 ui-monospace, "Cascadia Code", Consolas, monospace; }
+  pre code { background: none; padding: 0; color: inherit; font-size: inherit; }
+  .del { color: #ff9c8f; } .add { color: #8fe3b4; } .cm { color: #8b94a7; }
+  nav.toc { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: .8rem 1.2rem; }
+  nav.toc ol { margin: .3rem 0; padding-left: 1.3rem; }
+  nav.toc a { color: var(--accent); text-decoration: none; }
+  .callout { border-left: 4px solid var(--accent); background: var(--accent-soft); padding: .75rem 1rem;
+    border-radius: 0 8px 8px 0; margin: 1.3rem 0; }
+  .callout.warn { border-color: var(--warn); background: var(--warn-soft); }
+  .callout strong:first-child { font-family: system-ui, sans-serif; }
+  details.skip { background: var(--card); border: 1px dashed var(--line); border-radius: 10px; padding: .6rem 1rem; margin: 1rem 0; }
+  details.skip summary { cursor: pointer; font-family: system-ui, sans-serif; font-weight: 600; color: var(--accent); }
+
+  /* Diagram family 1: flow of boxes with arrows */
+  .flow { display: flex; flex-wrap: wrap; align-items: stretch; gap: .4rem; margin: 1.3rem 0;
+    font-family: system-ui, sans-serif; font-size: .86rem; }
+  .flow .node { flex: 1 1 150px; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: .6rem .7rem; }
+  .flow .node h4 { margin: 0 0 .3rem; font-size: .9rem; }
+  .flow .node .ex { font-family: ui-monospace, Consolas, monospace; font-size: .76rem; color: var(--muted); white-space: pre-wrap; }
+  .flow .arrow { align-self: center; color: var(--muted); font-size: 1.4rem; flex: 0 0 auto; }
+  .flow .node.hl { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
+  .flow .node.bad { border-color: var(--old); background: var(--old-soft); }
+  .flow .node.good { border-color: var(--new); background: var(--new-soft); }
+  @media (max-width: 640px) { .flow { flex-direction: column; } .flow .arrow { transform: rotate(90deg); } }
+
+  /* Diagram family 2: before/after panels */
+  .ba { display: grid; grid-template-columns: 1fr 1fr; gap: .8rem; margin: 1.3rem 0; font-family: system-ui, sans-serif; font-size: .86rem; }
+  .ba > div { border-radius: 10px; padding: .7rem .9rem; border: 1px solid var(--line); background: var(--card); }
+  .ba .before { border-top: 4px solid var(--old); }
+  .ba .after { border-top: 4px solid var(--new); }
+  .ba h4 { margin: 0 0 .4rem; }
+  .ba ul { margin: .2rem 0; padding-left: 1.1rem; }
+  .ba .file { font-family: ui-monospace, Consolas, monospace; font-size: .78rem; background: #f3f4f7; border-radius: 6px;
+    padding: .4rem .5rem; margin: .35rem 0; white-space: pre-wrap; }
+  @media (max-width: 640px) { .ba { grid-template-columns: 1fr; } }
+
+  table { border-collapse: collapse; width: 100%; font-family: system-ui, sans-serif; font-size: .86rem; margin: 1rem 0; }
+  th, td { border-bottom: 1px solid var(--line); padding: .45rem .5rem; text-align: left; vertical-align: top; }
+  th { background: #f0f2f6; }
+  .tag { display: inline-block; font-size: .72rem; padding: .05rem .45rem; border-radius: 99px; background: #eef0f4; color: var(--muted); }
+  .tag.major { background: var(--warn-soft); color: var(--warn); }
+  .tablewrap { overflow-x: auto; }
+
+  /* Quiz */
+  .q { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 1rem 1.1rem; margin: 1.2rem 0; }
+  .q h3 { margin: 0 0 .6rem; font-size: 1rem; }
+  .q button { display: block; width: 100%; text-align: left; margin: .35rem 0; padding: .55rem .75rem; border-radius: 8px;
+    border: 1px solid var(--line); background: #f7f8fa; font: inherit; font-size: .95rem; cursor: pointer; color: var(--ink); }
+  .q button:hover { border-color: var(--accent); }
+  .q button.right { background: var(--new-soft); border-color: var(--new); }
+  .q button.wrong { background: var(--old-soft); border-color: var(--old); }
+  .q .fb { margin-top: .6rem; font-size: .93rem; min-height: 1rem; }
+  .q .fb.right { color: var(--new); } .q .fb.wrong { color: var(--old); }
+  #score { font-family: system-ui, sans-serif; font-weight: 600; }
+</style>
+</head>
+<body>
+<main>
+
+<h1>vellum-cli moves to .NET 10</h1>
+<p class="subtitle">Retargeting six projects, moving every package version into one file, and folding in ten Dependabot pull requests on branch <code>feature/dotnet10-dependency-refresh</code>.</p>
+
+<nav class="toc">
+  <strong>Contents</strong>
+  <ol>
+    <li><a href="#background">Background</a></li>
+    <li><a href="#intuition">Intuition</a></li>
+    <li><a href="#code">Code walkthrough</a></li>
+    <li><a href="#quiz">Quiz</a></li>
+  </ol>
+</nav>
+
+<!-- ============================================================ -->
+<h2 id="background">1. Background</h2>
+
+<p>A dependency upgrade sounds like the dullest kind of change: change some numbers, run the build, go home. In practice it touches the parts of a codebase that nobody looks at until they break: how the build finds its compiler, where packages come from, and how independently built pieces of code agree to run in the same process. To follow this change, then, we need to know a little about all three.</p>
+
+<details class="skip">
+<summary>Deep background: target frameworks, SDKs and NuGet (skip this if you know .NET builds)</summary>
+
+<p>A .NET project declares a <strong>target framework moniker</strong> (TFM) such as <code>net8.0</code> or <code>net10.0</code>. The TFM says which runtime the compiled code expects: code built for <code>net10.0</code> will only start on a machine with the .NET 10 runtime (or newer, if roll-forward allows it). It is a promise about the <em>consumer's</em> machine.</p>
+
+<p>The <strong>SDK</strong> is a separate thing: it is the toolchain on the <em>developer's</em> machine that compiles the code. A newer SDK can build for older TFMs, so a machine with several SDKs installed will, by default, use the newest. A <code>global.json</code> file at the repository root pins which SDK the <code>dotnet</code> command picks, so that every developer and every CI run builds with the same tools.</p>
+
+<p><strong>NuGet</strong> is the package manager. A project lists its dependencies as <code>&lt;PackageReference Include="Markdig" Version="0.39.1" /&gt;</code>; <em>restore</em> downloads them, along with everything they depend on (the transitive dependencies), from one or more <em>package sources</em>. A <strong>lock file</strong> (<code>packages.lock.json</code>) records exactly which version of every package, direct and transitive, was resolved, with a content hash. In <em>locked mode</em>, restore refuses to proceed if the project's requests no longer match the lock file. Restores become reproducible, and a tampered package is caught.</p>
+
+<p>Finally, <strong>Dependabot</strong> is a GitHub bot that watches dependency manifests and opens one pull request per outdated package. Left alone for a while, it produces a pile of overlapping PRs: here, two different Markdig bumps, two Tinify bumps and two Cloudinary bumps, each superseding the last.</p>
+</details>
+
+<h3>The parts of vellum-cli that matter here</h3>
+
+<p>vellum-cli is a .NET global tool (<code>dotnet tool install -g vellum-cli</code>) for working with Vellum static-site content. Its solution has six projects:</p>
+
+<div class="tablewrap">
+<table>
+  <tr><th>Project</th><th>What it is</th><th>Shipped as</th></tr>
+  <tr><td><code>Vellum.Cli</code></td><td>The host executable: commands, plugin loading, template management</td><td>The <code>vellum-cli</code> tool package</td></tr>
+  <tr><td><code>Vellum.Cli.Abstractions</code></td><td>The interfaces plugins compile against (<code>ICommandPlugin</code> and friends)</td><td>A public NuGet library</td></tr>
+  <tr><td><code>Vellum.Cli.Cloudinary</code></td><td>Plugin: upload images to Cloudinary</td><td>A <code>.nuspec</code>-built content package</td></tr>
+  <tr><td><code>Vellum.Cli.Tinify</code></td><td>Plugin: compress images via TinyPNG</td><td>A <code>.nuspec</code>-built content package</td></tr>
+  <tr><td><code>Vellum.Templates.Blog</code></td><td>Markdown templates for new blog posts</td><td>A template package</td></tr>
+  <tr><td><code>Vellum.Cli.Specs</code>, <code>…Cloudinary.Specs</code></td><td>NUnit / Reqnroll tests</td><td>Not shipped</td></tr>
+</table>
+</div>
+
+<p>Two pieces of the host deserve a closer look, because the upgrade touches both.</p>
+
+<p><strong>Plugins are loaded at runtime, not compiled in.</strong> The host scans plugin folders and loads each plugin DLL with McMaster's <code>PluginLoader</code>, sharing only the <code>ICommandPlugin</code> type across the boundary. In normal use the folders come from the user's roaming profile, where <code>vellum-cli plugins install</code> unpacks them. When a debugger is attached, the host instead searches the source tree for folders whose path ends in the build output directory, so that pressing F5 picks up freshly built plugins.</p>
+
+<div class="flow">
+  <div class="node"><h4>vellum-cli host</h4><div class="ex">net?.0 runtime
+Spectre.Console.Cli</div></div>
+  <div class="arrow">→</div>
+  <div class="node hl"><h4>Plugin discovery</h4><div class="ex">debugger attached?
+  scan …\bin\Debug\net?.0
+else
+  %APPDATA%\…\plugins\</div></div>
+  <div class="arrow">→</div>
+  <div class="node"><h4>PluginLoader</h4><div class="ex">Vellum.Cli.Cloudinary.dll
+CloudinaryDotNet.dll
+shared: ICommandPlugin</div></div>
+</div>
+
+<p><strong>Templates carry their content type in YAML front matter.</strong> When a template package is installed, <code>NuGetTemplatePackageManager</code> opens each template's markdown file, parses it with Markdig's YAML front-matter extension, and copies the <code>ContentType</code> key onto the <code>Template</code> object. It is the only place the tool uses Markdig, and before this change no test touched it.</p>
+
+<pre><code><span class="cm">--- Vellum.Templates.Blog/post/template.md (abridged)</span>
+---
+ContentType: application/vnd.endjin.ssg.blogs+md
+Title: "{{title}}"
+Author: …
+---
+Write your post here.</code></pre>
+
+<h3>The starting point</h3>
+
+<p>On <code>main</code>, everything targeted <code>net8.0</code>; CI installed SDK <code>8.x</code>; there was no <code>global.json</code>, so a developer's machine used whatever SDK was newest. Package versions were written inline in each <code>.csproj</code>: Spectre.Console's version appeared twice (in <code>Vellum.Cli</code> and <code>Vellum.Cli.Abstractions</code>), and nothing kept the two in step. Only <code>Vellum.Cli</code> uses a lock file, and CI restores it in locked mode. And there were ten open Dependabot PRs.</p>
+
+<div class="callout"><strong>Key constraint.</strong> The Endjin build props set <code>TreatWarningsAsErrors=true</code> on the shipped projects. Any new warning that the .NET 10 SDK or NuGet emits is a build failure, not a nuisance. This shapes several decisions below.</div>
+
+<!-- ============================================================ -->
+<h2 id="intuition">2. Intuition</h2>
+
+<p>With that picture in mind, the change reduces to three ideas. Each is simple on its own; the interesting part is where they push on one another.</p>
+
+<h3>Idea 1: say the version once</h3>
+
+<p>Central Package Management (CPM) moves every version number out of the project files and into a single <code>Solutions/Directory.Packages.props</code>. Projects still say <em>which</em> packages they use; the central file says <em>which version</em>. Consider Spectre.Console, which two projects reference:</p>
+
+<div class="ba">
+  <div class="before"><h4>Before: versions scattered</h4>
+    <div class="file">Vellum.Cli.csproj
+  Spectre.Console  Version="0.49.1"</div>
+    <div class="file">Vellum.Cli.Abstractions.csproj
+  Spectre.Console  Version="0.49.1"</div>
+    <ul><li>Dependabot PR #289 had to edit both files</li><li>Nothing stops them drifting apart</li></ul>
+  </div>
+  <div class="after"><h4>After: one source of truth</h4>
+    <div class="file">Directory.Packages.props
+  PackageVersion Spectre.Console  Version="0.50.0"</div>
+    <div class="file">Vellum.Cli.csproj / Abstractions.csproj
+  PackageReference Include="Spectre.Console"</div>
+    <ul><li>A bump is a one-line change</li><li>Drift is impossible: a <code>Version=</code> on a reference is now a build error (NU1008)</li></ul>
+  </div>
+</div>
+
+<p>Once versions live in one file, consolidating the Dependabot PRs becomes bookkeeping. For each package, take the highest version any open PR offers and write it once:</p>
+
+<div class="tablewrap">
+<table>
+  <tr><th>Package</th><th>Was</th><th>Now</th><th>Dependabot PRs</th></tr>
+  <tr><td>Markdig</td><td>0.39.1</td><td>1.1.3 <span class="tag major">major</span></td><td>#297 (supersedes #291)</td></tr>
+  <tr><td>Corvus.ContentHandling</td><td>3.0.1</td><td>4.0.0 <span class="tag major">major</span></td><td>#279</td></tr>
+  <tr><td>Spectre.Console / .Cli</td><td>0.49.1</td><td>0.50.0</td><td>#289</td></tr>
+  <tr><td>NuGet.Common / Packaging / Resolver</td><td>6.12.1</td><td>6.13.2</td><td>#285</td></tr>
+  <tr><td>CloudinaryDotNet</td><td>1.27.1</td><td>1.29.0</td><td>#295 (supersedes #288)</td></tr>
+  <tr><td>Tinify</td><td>1.6.0</td><td>1.9.0</td><td>#298 (supersedes #287)</td></tr>
+  <tr><td>Corvus.Testing.ReqnRoll.NUnit</td><td>4.0.3</td><td>4.0.5</td><td>#296</td></tr>
+  <tr><td>Microsoft.Extensions.*</td><td>9.0.0</td><td>10.0.16</td><td>not from Dependabot: matched to the new runtime</td></tr>
+</table>
+</div>
+
+<h3>Idea 2: pin the toolchain, and pin it twice</h3>
+
+<p>Retargeting to <code>net10.0</code> is the easy part: six one-line edits. The subtle part is making sure every machine compiles with a .NET 10 SDK. The new <code>global.json</code> pins <code>10.0.100</code> with <code>rollForward: latestFeature</code>, meaning "any 10.0.x feature band at or above 100, but not 11". Without it, the developer's machine in this case would have quietly built with SDK 11.</p>
+
+<p>But the CI workflow installs its SDK from its own input, <code>netSdkVersion</code>, and does not read <code>global.json</code>. So the pin has to be written in two places, and the two must agree:</p>
+
+<div class="flow">
+  <div class="node good"><h4>global.json</h4><div class="ex">"version": "10.0.100"
+"rollForward": "latestFeature"</div></div>
+  <div class="arrow">⇄</div>
+  <div class="node good"><h4>build.yml</h4><div class="ex">netSdkVersion: '10.0.x'</div></div>
+  <div class="arrow">→</div>
+  <div class="node"><h4>CI runner</h4><div class="ex">installs 10.0.x
+dotnet honours global.json
+→ build OK</div></div>
+</div>
+
+<p>Had only one been changed, say <code>global.json</code> but not the workflow, CI would install SDK 8, the <code>dotnet</code> command would look for 10.0.100 or later, find none, and fail before compiling a line.</p>
+
+<h3>Idea 3: the edges where restore can fail</h3>
+
+<p>CPM and the lock file together make restore strict, and strictness has sharp edges. Here are the three that matter, traced through one restore:</p>
+
+<div class="flow">
+  <div class="node"><h4>1. csproj</h4><div class="ex">Include="Markdig"
+(no Version)</div></div>
+  <div class="arrow">→</div>
+  <div class="node"><h4>2. Directory.Packages.props</h4><div class="ex">Markdig = 1.1.3</div></div>
+  <div class="arrow">→</div>
+  <div class="node hl"><h4>3. NuGet.config</h4><div class="ex">sources: nuget.org only
+mapping: * → nuget.org</div></div>
+  <div class="arrow">→</div>
+  <div class="node"><h4>4. packages.lock.json</h4><div class="ex">"Markdig": {
+  "requested": "[1.1.3, )",
+  "contentHash": "…" }</div></div>
+</div>
+
+<ul>
+  <li><strong>Step 3, multiple sources.</strong> Once CPM is on, NuGet warns (NU1507) if more than one package source is configured without <em>source mapping</em>, because a package ID could then be served by either feed. That is a real supply-chain risk. With warnings as errors, it is also a broken build on any machine with a second feed configured, which included the developer's machine here. The new repo-root <code>NuGet.config</code> clears inherited sources and maps every package to nuget.org.</li>
+  <li><strong>Step 4, the lock file.</strong> Change a version in step 2 without restoring, and CI's locked-mode restore fails because the lock file no longer matches. The rule is: a change to <code>Directory.Packages.props</code> and the regenerated lock file go in the same commit.</li>
+  <li><strong>Packages that aren't restored at all.</strong> The Endjin build props add StyleCop and Roslynator analyzer references <em>after</em> restore has run, so they are never in the lock file and never run in command-line or CI builds. CPM leaves them alone on purpose; fixing this would switch on many new rules as build errors and is a separate piece of work.</li>
+</ul>
+
+<div class="callout warn"><strong>A trap in the plugin host.</strong> Recall the debugger-only plugin discovery from the background. It matched folders ending in the literal string <code>bin\Debug\net8.0</code>. After retargeting, the build writes to <code>bin\Debug\net10.0</code>, so under F5 the host would find no plugins at all, without any error. Nothing in the compiler catches a hard-coded TFM in a string, which is why the review widened its search from <code>.csproj</code> files to the whole tree.</div>
+
+<!-- ============================================================ -->
+<h2 id="code">3. Code walkthrough</h2>
+
+<p>The diff is 13 modified files and 5 new ones. It reads best in the order the build itself encounters them: toolchain, package sources, versions, projects, and finally the two code edits.</p>
+
+<h3>3.1 Toolchain: <code>global.json</code> (new) and <code>build.yml</code></h3>
+
+<pre><code>{
+  "sdk": {
+    "version": "10.0.100",
+    "rollForward": "latestFeature",
+    "allowPrerelease": false
+  }
+}</code></pre>
+
+<pre><code><span class="cm"># .github/workflows/build.yml</span>
+<span class="del">-        netSdkVersion: '8.x'</span>
+<span class="add">+        netSdkVersion: '10.0.x'</span></code></pre>
+
+<p>The workflow file uses Windows line endings, and the edit preserves them, so the diff is genuinely one line. Everything else in the ZeroFailed build (<code>build.ps1</code>, <code>.zf/</code>) is untouched: it pins neither an SDK nor a TFM.</p>
+
+<h3>3.2 Package sources: <code>NuGet.config</code> (new)</h3>
+
+<pre><code>&lt;packageSources&gt;
+  &lt;clear /&gt;
+  &lt;add key="nuget.org" value="https://api.nuget.org/v3/index.json" /&gt;
+&lt;/packageSources&gt;
+&lt;packageSourceMapping&gt;
+  &lt;packageSource key="nuget.org"&gt;
+    &lt;package pattern="*" /&gt;
+  &lt;/packageSource&gt;
+&lt;/packageSourceMapping&gt;</code></pre>
+
+<p><code>&lt;clear /&gt;</code> discards whatever sources a developer's user-level config adds, so the repository restores the same way everywhere. Publishing isn't affected, because the release pipeline pushes with an explicit source. One side effect is worth knowing: <code>dotnet tool install --add-source &lt;dir&gt;</code> fails when run from inside the repo, because the mapping has no entry for the local folder. The README now says to run it from outside.</p>
+
+<h3>3.3 Versions: <code>Solutions/Directory.Packages.props</code> (new)</h3>
+
+<pre><code>&lt;PropertyGroup&gt;
+  &lt;ManagePackageVersionsCentrally&gt;true&lt;/ManagePackageVersionsCentrally&gt;
+&lt;/PropertyGroup&gt;
+
+&lt;ItemGroup Label="Build"&gt;
+  &lt;PackageVersion Include="Endjin.RecommendedPractices.GitHub" Version="2.1.18" /&gt;
+&lt;/ItemGroup&gt;
+&lt;ItemGroup Label="Product"&gt;
+  &lt;PackageVersion Include="Markdig" Version="1.1.3" /&gt;
+  &lt;PackageVersion Include="Spectre.Console" Version="0.50.0" /&gt;
+  <span class="cm">… 15 more …</span>
+&lt;/ItemGroup&gt;
+&lt;ItemGroup Label="Tests"&gt;
+  &lt;PackageVersion Include="Corvus.Testing.ReqnRoll.NUnit" Version="4.0.5" /&gt;
+&lt;/ItemGroup&gt;</code></pre>
+
+<p>The file sits next to the <code>.sln</code>, which is where MSBuild finds it for every project below, and also where Dependabot already looks. Three deliberate absences are worth noting. Transitive pinning is off, so the file only governs direct references. There is no <code>VersionOverride</code> anywhere. And the analyzers are not listed, for the reason given in the intuition section.</p>
+
+<h3>3.4 Projects: six <code>.csproj</code> files</h3>
+
+<p>Every project gets the same two edits: the TFM, and the version attribute removed from each reference.</p>
+
+<pre><code><span class="cm">&lt;!-- Vellum.Cli.csproj (excerpt) --&gt;</span>
+<span class="del">-  &lt;TargetFramework&gt;net8.0&lt;/TargetFramework&gt;</span>
+<span class="add">+  &lt;TargetFramework&gt;net10.0&lt;/TargetFramework&gt;</span>
+<span class="del">-  &lt;PackageReference Include="Markdig" Version="0.39.1" /&gt;</span>
+<span class="add">+  &lt;PackageReference Include="Markdig" /&gt;</span>
+<span class="del">-  &lt;PackageReference Include="Microsoft.Extensions.Logging" Version="9.0.0" /&gt;</span>
+<span class="add">+  &lt;PackageReference Include="Microsoft.Extensions.Logging" /&gt;</span></code></pre>
+
+<p>Metadata such as <code>PrivateAssets</code> on the Endjin reference stays in the project, because it describes <em>how</em> the package is used, not which version.</p>
+
+<h3>3.5 The lock file</h3>
+
+<p><code>Solutions/Vellum.Cli/packages.lock.json</code> was regenerated once, at the end, with <code>--force-evaluate</code>, and then checked with a locked-mode restore. Its single target key changes from <code>"net8.0"</code> to <code>"net10.0"</code>, and it shrinks noticeably (+134/−294 lines). The .NET 10 SDK <em>prunes</em> package references that the runtime itself already provides, so many <code>System.*</code> transitive entries simply disappear. That pruning has a useful side effect for the plugins, which the callout below explains.</p>
+
+<p>The file was first written with Windows line endings while <code>main</code> stores it with Unix ones, which would have made the diff a whole-file rewrite. It was converted back to LF after review, roughly halving the diff.</p>
+
+<div class="callout"><strong>Why pruning matters for Tinify.</strong> Tinify 1.9.0 depends on System.Text.Json 9.0.3. The plugin <code>.nuspec</code> ships only two DLLs: the plugin and <code>Tinify.dll</code>. On net10 that's fine, because the runtime has a newer System.Text.Json and the SDK drops the package. On net8 the plugin would fail at runtime for want of a DLL nobody packaged. The implementation checked the published plugin folders to confirm no unexpected DLLs appear.</div>
+
+<h3>3.6 The plugin discovery fix</h3>
+
+<pre><code><span class="cm">// FileSystemRoamingProfileAppEnvironment.cs</span>
+dirs = dirs.Where(f =&gt;
+    !Directory.EnumerateDirectories(f, "*.*", SearchOption.TopDirectoryOnly).Any()
+<span class="del">-   &amp;&amp; f.EndsWith(@"bin\Debug\net8.0"));</span>
+<span class="add">+   &amp;&amp; f.EndsWith(@"bin\Debug\net10.0"));</span></code></pre>
+
+<p>The comment above it, which shows an example <code>VELLUM_CLI_PLUGIN_PATHS</code> value, gets the same update. The backslash separator means this filter only matches on Windows; that was already the case and is left alone, since the path is only used under a debugger.</p>
+
+<h3>3.7 Front-matter parsing: extracted and tested</h3>
+
+<p>The Markdig major version bump was the riskiest package change, and its only call site had no tests. Rather than test it through a full template-package install, the parsing moved into a small static helper, <code>TemplateFrontMatter.ReadContentType</code>:</p>
+
+<pre><code>public static string? ReadContentType(string markdown)
+{
+    MarkdownDocument doc = Markdown.Parse(markdown, Pipeline);
+    YamlFrontMatterBlock? yamlBlock = doc.Descendants&lt;YamlFrontMatterBlock&gt;().FirstOrDefault();
+    if (yamlBlock == null) { return null; }
+
+    <span class="cm">// …join the block's lines and deserialize with YamlDotNet…</span>
+    Dictionary&lt;string, dynamic&gt;? frontMatter = deserializer.Deserialize&lt;…&gt;(yaml);
+
+    if (frontMatter != null &amp;&amp; frontMatter.TryGetValue("ContentType", out dynamic? contentType))
+    {
+        return contentType;
+    }
+    return null;
+}</code></pre>
+
+<p>The caller shrinks accordingly:</p>
+
+<pre><code><span class="cm">// NuGetTemplatePackageManager.EnrichTemplatePackage</span>
+string? contentType = TemplateFrontMatter.ReadContentType(content);
+if (contentType != null)
+{
+    template.ContentType = contentType;
+}</code></pre>
+
+<p>Two small behaviour differences come out of the extraction, and the review accepted both:</p>
+
+<div class="ba">
+  <div class="before"><h4>Before</h4>
+    <div class="file">ContentType:        ← key with no value</div>
+    <ul><li>YAML gives <code>null</code>; the old code assigned it, so <code>template.ContentType</code> became null, even though the property is a non-nullable <code>string</code></li>
+    <li>An empty <code>---</code>/<code>---</code> block deserialized to null and would have thrown on <code>TryGetValue</code></li></ul>
+  </div>
+  <div class="after"><h4>After</h4>
+    <div class="file">ContentType:        ← key with no value</div>
+    <ul><li>Helper returns <code>null</code>; the caller keeps the template's existing value</li>
+    <li>The <code>frontMatter != null</code> guard makes an empty block return null</li></ul>
+  </div>
+</div>
+
+<p>Seven NUnit tests in <code>Vellum.Cli.Specs/Templates/TemplateFrontMatterSpecs.cs</code> pin all of this down. They run the real Markdig 1.1.3 pipeline against a copy of the blog-post template, the same text with Windows line endings, front matter without the key, a key with no value, an empty block, empty input, and markdown with no front matter. The first is the canary: if Markdig's front-matter API had changed in 1.x, it would fail.</p>
+
+<h3>3.8 Files that changed without anyone editing them</h3>
+
+<p><code>Vellum.Cli.Specs/CommandLineParser.feature.cs</code> shows 63 changed lines, but no one touched it. Corvus.Testing.ReqnRoll.NUnit 4.0.5 brings a newer Reqnroll whose code generator writes the file slightly differently, and the build regenerates it. Keeping the regenerated version means the next build doesn't leave the working tree dirty.</p>
+
+<p>The README gained a requirements section (.NET 10 runtime for 0.3.0 and later), a "building from source" section covering the SDK pin and CPM rules, and the <code>net10.0</code> paths. Two ADRs record the decisions: <code>docs/adr/0001</code> for the .NET 10 target and SDK pin, and <code>docs/adr/0002</code> for central package management.</p>
+
+<div class="callout warn"><strong>What the version number has to say.</strong> Dropping net8 from <code>Vellum.Cli.Abstractions</code>, a public package, breaks any consumer still on net8. The PR therefore carries <code>+semver: minor</code>, so GitVersion produces 0.3.0 rather than 0.2.16. The plugin host itself stays compatible the other way: the published 0.2.15 plugins, built for net8, load into the new net10 host without warnings.</div>
+
+<!-- ============================================================ -->
+<h2 id="quiz">4. Quiz</h2>
+
+<p>Five questions to check the substance has stuck. Click an answer for feedback. <span id="score"></span></p>
+
+<div id="quiz-root"></div>
+
+</main>
+
+<script>
+const QUIZ = [
+  {
+    q: "A contributor clones the repo onto a machine that has both nuget.org and a private company feed configured in their user-level NuGet settings. What would happen on that machine if the new NuGet.config were deleted?",
+    options: [
+      { t: "Restore would silently prefer the private feed, and the lock file would record its packages.", f: "NuGet doesn't prefer one feed silently. With central package management on, it warns about the ambiguity, and the lock-file hash check would catch different bytes anyway." },
+      { t: "Publishing would push the packages to the private feed instead of nuget.org.", f: "The release pipeline pushes with an explicit source, so the restore configuration doesn't decide where packages go." },
+      { t: "The build would fail, because NuGet warns (NU1507) about multiple sources without source mapping, and the projects treat warnings as errors.", f: "Correct. With CPM enabled, multiple unmapped sources produce NU1507. Because TreatWarningsAsErrors is on, that warning stops the build. NuGet.config clears inherited sources and maps everything to nuget.org." },
+      { t: "Nothing: package source configuration only matters in CI.", f: "Local restores read user-level NuGet config too; this was in fact observed on the developer's own machine, which has two sources." }
+    ],
+    correct: 2
+  },
+  {
+    q: "Why did FileSystemRoamingProfileAppEnvironment.cs need editing, even though it contains no package or framework references?",
+    options: [
+      { t: "When a debugger is attached it discovers plugins by matching folders ending in a hard-coded TFM path, so after retargeting it would silently find no plugins under F5.", f: "Correct. The string bin\\Debug\\net8.0 no longer matches the build output, which is now bin\\Debug\\net10.0. No compiler or test catches a stale TFM inside a string literal." },
+      { t: "Its use of Directory.EnumerateDirectories was removed in .NET 10.", f: "That API still exists and the call is unchanged; only the string in the filter changed." },
+      { t: "It read the roaming profile path in a way Spectre.IO 0.50 no longer supports.", f: "Spectre.IO stays at 0.18.0 in this change, and the edited line is about the debug build output folder, not the roaming profile." },
+      { t: "Installed plugins are stored under a TFM-named folder in %APPDATA%, which moves with the upgrade.", f: "The edited filter only applies when a debugger is attached; normal plugin installation into the roaming profile isn't affected." }
+    ],
+    correct: 0
+  },
+  {
+    q: "A template's front matter contains the line `ContentType:` with no value. What does the tool do with that template now, compared with before?",
+    options: [
+      { t: "It now throws, where before it silently assigned null.", f: "The new code is more lenient, not stricter. A null value from YAML is returned as null, and the caller skips the assignment." },
+      { t: "It now sets ContentType to an empty string, where before it set it to null.", f: "Neither version produces an empty string. YAML parses a key with no value as null." },
+      { t: "Behaviour is identical; the refactor was purely mechanical.", f: "There is a small, deliberate difference. The old code assigned whatever value it found, including null; the new caller only assigns a non-null value." },
+      { t: "It keeps the template's existing ContentType, where before it overwrote it with null.", f: "Correct. ReadContentType returns null for a key with no value, and EnrichTemplatePackage only assigns when the result isn't null. That suits the property, which is a non-nullable string." }
+    ],
+    correct: 3
+  },
+  {
+    q: "Later, someone bumps Markdig in Directory.Packages.props and opens a PR without running a restore. What should they expect from CI?",
+    options: [
+      { t: "CI restores fine, but the new Markdig is only used once Dependabot refreshes the lock file.", f: "There is no deferred refresh. In locked mode, NuGet refuses to restore at all if the requested versions differ from the lock file." },
+      { t: "The locked-mode restore fails, because the requested Markdig version no longer matches packages.lock.json.", f: "Correct. CI sets RestoreLockedMode for Vellum.Cli, so a version change without a regenerated lock file fails restore. That is why the props file and the lock file must change in the same commit." },
+      { t: "The build fails with NU1008 because the version is declared centrally.", f: "NU1008 is about a Version attribute on a PackageReference while CPM is on. Editing the central file is exactly the intended workflow." },
+      { t: "CI succeeds and resolves whichever Markdig version nuget.org lists as latest.", f: "NuGet resolves the declared minimum version, not the latest, and in locked mode it won't deviate from the lock file at all." }
+    ],
+    correct: 1
+  },
+  {
+    q: "global.json already pins the .NET 10 SDK. Why did build.yml still have to change from '8.x' to '10.0.x'?",
+    options: [
+      { t: "build.yml overrides global.json, so without the change CI would quietly build with SDK 8.", f: "It's the reverse. Once an SDK is installed, the dotnet command honours global.json. With only SDK 8 present, it would fail to find a matching SDK rather than quietly use 8." },
+      { t: "GitHub Actions can't read files from the repository root.", f: "The workflow checks out the whole repo; the issue is what the setup step chooses to install, not what it can read." },
+      { t: "The CI action installs the SDK from its own input and doesn't read global.json, so it would install only SDK 8 and the pinned 10.0.100 would be missing.", f: "Correct. The two pins are independent: the workflow input decides what gets installed, and global.json decides which installed SDK dotnet uses. They have to be kept in step by hand." },
+      { t: "It was only needed so that the test runner, rather than the compiler, uses .NET 10.", f: "The SDK installed by CI is used for the whole build, compile and test alike; there's no separate test SDK here." }
+    ],
+    correct: 2
+  }
+];
+
+// Correct-answer positions: 2, 0, 3, 1, 2. Each letter used at most twice, no sequence pattern.
+
+(function render() {
+  const root = document.getElementById('quiz-root');
+  const scoreEl = document.getElementById('score');
+  let answered = 0, right = 0;
+  QUIZ.forEach((item, qi) => {
+    const box = document.createElement('div');
+    box.className = 'q';
+    const h = document.createElement('h3');
+    h.textContent = (qi + 1) + '. ' + item.q;
+    box.appendChild(h);
+    const fb = document.createElement('div');
+    fb.className = 'fb';
+    let done = false;
+    item.options.forEach((opt, oi) => {
+      const b = document.createElement('button');
+      b.textContent = String.fromCharCode(65 + oi) + '. ' + opt.t;
+      b.addEventListener('click', () => {
+        const ok = oi === item.correct;
+        b.classList.add(ok ? 'right' : 'wrong');
+        fb.className = 'fb ' + (ok ? 'right' : 'wrong');
+        fb.textContent = (ok ? '✓ ' : '✗ ') + opt.f;
+        if (!done) {
+          done = true; answered++; if (ok) right++;
+          scoreEl.textContent = 'Score: ' + right + ' / ' + answered + (answered === QUIZ.length ? ' (finished)' : '');
+        }
+      });
+      box.appendChild(b);
+    });
+    box.appendChild(fb);
+    root.appendChild(box);
+  });
+})();
+</script>
+</body>
+</html>
