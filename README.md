@@ -6,6 +6,20 @@
 
 `Vellum` is a Static Content Management System, available as a .NET Global Tool, and is built using Microsoft's `System.CommandLine` [libraries](https://github.com/dotnet/command-line-api). These packages, while still marked as experimental, are seeing lots of real-world usage, including tools such as [BenchmarkDotNet](https://github.com/dotnet/BenchmarkDotNet) and [.NET Interactive](https://github.com/dotnet/interactive). A useful blog post for understanding `System.CommandLine` is [Radu Matei's](https://twitter.com/matei_radu) blog post "[Building self-contained, single executable .NET Core 3 CLI tools](https://radu-matei.com/blog/self-contained-dotnet-cli/)".
 
+## Requirements
+
+`vellum-cli` 0.3.0 and later needs the [.NET 10](https://dotnet.microsoft.com/download/dotnet/10.0) runtime or SDK. To check which runtimes you have, run:
+
+`dotnet --list-runtimes`
+
+The list must include a line that starts with `Microsoft.NETCore.App 10.`.
+
+If you only have .NET 8 or .NET 9, `dotnet tool install` fails, or an installed tool does not start. Install .NET 10, or stay on version 0.2.15:
+
+`dotnet tool install -g vellum-cli --version 0.2.15`
+
+Update the tool and its plugins together. A plugin built for an older version of `vellum-cli` can still load, but this combination is not the recommended one.
+
 ## dotnet global tools
 
 `vellum-cli` is a [.NET global tool](https://docs.microsoft.com/en-us/dotnet/core/tools/global-tools), which means once installed, it's available on the PATH of your machine. 
@@ -94,15 +108,23 @@ A pair of double quotes around an entry is removed, so `set VELLUM_CLI_PLUGIN_PA
 
 If the variable is empty or contains only whitespace, it counts as unset and `vellum-cli` loads the installed plugins. If it is set but holds no usable entry, for example `""` or only separators (`;`), `vellum-cli` loads no plugins at all, including installed ones, and prints no warning.
 
-The examples below use the output path `bin\Debug\net8.0` (`bin/Debug/net8.0` on Linux and macOS). That is the path `dotnet build Solutions/Vellum.Cli.sln` produces, so run that command from the repository root first. Building a single project writes to `bin\net8.0` instead, and an old `bin\Debug` folder from an earlier solution build could then be loaded by mistake.
+The examples below use the output path `bin\Debug\net10.0` (`bin/Debug/net10.0` on Linux and macOS). That is the path `dotnet build Solutions/Vellum.Cli.sln` produces, so run that command from the repository root first. Building a single project writes to `bin\net10.0` instead, and an old `bin\Debug` folder from an earlier solution build could then be loaded by mistake.
 
 From the repository root, on Windows:
 
-`$env:VELLUM_CLI_PLUGIN_PATHS = "Solutions\Vellum.Cli.Cloudinary\bin\Debug\net8.0"`
+`$env:VELLUM_CLI_PLUGIN_PATHS = "Solutions\Vellum.Cli.Cloudinary\bin\Debug\net10.0"`
 
 On Linux and macOS:
 
-`export VELLUM_CLI_PLUGIN_PATHS="Solutions/Vellum.Cli.Cloudinary/bin/Debug/net8.0"`
+`export VELLUM_CLI_PLUGIN_PATHS="Solutions/Vellum.Cli.Cloudinary/bin/Debug/net10.0"`
+
+Then start the `vellum-cli` you built from the same source tree:
+
+`dotnet Solutions/Vellum.Cli/bin/Debug/net10.0/vellum-cli.dll --help`
+
+The command list must include `cloudinary`. If a plugin cannot load, `vellum-cli` prints a warning that names the assembly.
+
+Use a `vellum-cli` that you built yourself for this. A plugin that you build locally does not load into a `vellum-cli` that you installed with `dotnet tool install`. The two builds have different versions of the `Vellum.Cli.Abstractions` assembly, and the load fails with "Could not load file or assembly 'Vellum.Cli.Abstractions, Version=1.0.0.0'". To test a plugin with an installed tool, install the plugin from its package: `vellum-cli plugins install --package-id <PACKAGE ID>`.
 
 ### Cloudinary
 
@@ -123,6 +145,39 @@ To use, first you need to register for an [API Key](https://tinypng.com/develope
 `vellum-cli tinify settings update --key <KEY>` - updates tinify setting with your API Key.
 
 `vellum-cli tinify settings list` - lists your tinify settings.
+
+## Building from source
+
+You need the .NET 10 SDK. The file `global.json` in the repository root pins the SDK to version 10.0.100 or a later 10.0 feature band. If you only have an SDK from another major version, the `dotnet` command fails with a message that it cannot find a compatible SDK. Run `dotnet --version` from the repository root. It must print `10.0.` followed by a patch number.
+
+From the repository root:
+
+```powershell
+dotnet restore Solutions/Vellum.Cli.sln
+dotnet build Solutions/Vellum.Cli.sln
+dotnet test Solutions/Vellum.Cli.sln
+```
+
+To run the complete build (build, test, package) as the CI build does, run `./build.ps1`. The packages go to `_local-nuget-feed`.
+
+### Package versions
+
+The solution uses [NuGet Central Package Management](https://learn.microsoft.com/en-us/nuget/consume-packages/central-package-management). Every package version is in one file: `Solutions/Directory.Packages.props`.
+
+- To change a version, edit that file. Do not put a `Version` attribute on a `PackageReference` in a `.csproj` file. The restore fails with NU1008 if you do.
+- After you change a version, run `dotnet restore Solutions/Vellum.Cli.sln --force-evaluate`. This rewrites `Solutions/Vellum.Cli/packages.lock.json`. Commit both files together. The CI build restores in locked mode, so it fails if the two files do not match.
+- The `NuGet.config` file in the repository root allows only nuget.org as a package source. Packages from other sources are not restored.
+
+### Installing a locally built tool
+
+`NuGet.config` has package source mapping. Because of this, `dotnet tool install --add-source` fails when you run it from inside the repository ("The --add-source option cannot be combined with package source mapping"). Run the command from a folder outside the repository. Replace `<repo>` with the path to your clone and `<local version>` with the version in the package file name in `_local-nuget-feed`:
+
+```powershell
+Push-Location $env:TEMP
+dotnet tool install vellum-cli --tool-path ./vellum-tool --add-source <repo>/_local-nuget-feed --version <local version>
+./vellum-tool/vellum-cli --help
+Pop-Location
+```
 
 ## Licenses
 
