@@ -86,7 +86,7 @@ public class FileSystemRoamingProfileAppEnvironment : IAppEnvironment
         get
         {
             // Lets a locally built plugin be loaded without a debugger attached, e.g.
-            // VELLUM_CLI_PLUGIN_PATHS=D:\vellum-cli\Solutions\Vellum.Cli.Cloudinary\bin\Debug\net8.0
+            // VELLUM_CLI_PLUGIN_PATHS=D:\vellum-cli\Solutions\Vellum.Cli.Cloudinary\bin\Debug\net10.0
             // Separate several paths with the platform path separator (';' on Windows).
             // Relative entries are resolved against the current directory, and surrounding
             // double quotes are removed from each entry.
@@ -113,7 +113,7 @@ public class FileSystemRoamingProfileAppEnvironment : IAppEnvironment
 
                 IEnumerable<string> dirs = Directory.EnumerateDirectories(directory!, "*.*", SearchOption.AllDirectories);
 
-                dirs = dirs.Where(f => !Directory.EnumerateDirectories(f, "*.*", SearchOption.TopDirectoryOnly).Any() && f.EndsWith(@"bin\Debug\net8.0"));
+                dirs = dirs.Where(f => !Directory.EnumerateDirectories(f, "*.*", SearchOption.TopDirectoryOnly).Any() && f.EndsWith(@"bin\Debug\net10.0"));
 
                 foreach (string dir in dirs)
                 {
@@ -138,6 +138,16 @@ public class FileSystemRoamingProfileAppEnvironment : IAppEnvironment
         }
     }
 
+    public DirectoryPath ConfigurationPath
+    {
+        get { return System.IO.Path.Combine(this.AppPath.ToString()!, ConfigurationDirectorName); }
+    }
+
+    public FilePath NuGetConfigFilePath
+    {
+        get { return System.IO.Path.Combine(this.ConfigurationPath.ToString()!, NuGetFileName); }
+    }
+
     /// <summary>
     /// Splits a <see cref="PluginPathsEnvironmentVariable"/> value into directories, resolving
     /// relative entries against <paramref name="baseDirectory"/>.
@@ -160,23 +170,6 @@ public class FileSystemRoamingProfileAppEnvironment : IAppEnvironment
             .Where(entry => !string.IsNullOrWhiteSpace(entry))
             .Select(entry => new DirectoryPath(System.IO.Path.GetFullPath(entry, baseDirectory)))
             .ToList();
-    }
-
-    private static string StripSurroundingQuotes(string entry)
-    {
-        return entry.Length >= 2 && entry[0] == '"' && entry[^1] == '"'
-            ? entry[1..^1]
-            : entry;
-    }
-
-    public DirectoryPath ConfigurationPath
-    {
-        get { return System.IO.Path.Combine(this.AppPath.ToString()!, ConfigurationDirectorName); }
-    }
-
-    public FilePath NuGetConfigFilePath
-    {
-        get { return System.IO.Path.Combine(this.ConfigurationPath.ToString()!, NuGetFileName); }
     }
 
     public void Clean()
@@ -224,5 +217,12 @@ public class FileSystemRoamingProfileAppEnvironment : IAppEnvironment
                Directory.Exists(this.ConfigurationPath.ToString()) &&
                Directory.Exists(this.TemplatesPath.ToString()) &&
                Directory.Exists(this.PluginPath.ToString());
+    }
+
+    private static string StripSurroundingQuotes(string entry)
+    {
+        return entry.Length >= 2 && entry[0] == '"' && entry[^1] == '"'
+            ? entry[1..^1]
+            : entry;
     }
 }

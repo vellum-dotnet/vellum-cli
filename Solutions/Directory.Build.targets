@@ -1,0 +1,25 @@
+<Project>
+  <!--
+    Endjin.RecommendedPractices adds StyleCop.Analyzers and Roslynator.Analyzers from its package .targets,
+    with hard-coded versions. That clashes with Central Package Management in two ways:
+
+    - Visual Studio's restore evaluates projects with package imports, sees those items with a Version,
+      and fails with NU1008.
+    - The command-line restore evaluates projects without package imports (ExcludeRestorePackageImports),
+      so it never sees the items at all, and the analyzers are not restored for 'dotnet build' or CI.
+
+    So, in projects that use Endjin.RecommendedPractices (and haven't set EndjinDisableCodeAnalysis):
+    - during command-line restore, declare the same two references, so the CLI restores what VS restores;
+    - otherwise, clear the Version the package targets set, so the central version applies.
+
+    Either way the versions come from Directory.Packages.props, and VS and the CLI produce the same
+    packages.lock.json. See docs/adr/0002-central-package-management.md.
+
+    Directory.Build.targets is imported after NuGet package .targets, so the Update below sees their items.
+  -->
+  <ItemGroup Condition="'$(EndjinDisableCodeAnalysis)' != 'true' and '@(PackageReference->WithMetadataValue('Identity', 'Endjin.RecommendedPractices.GitHub'))' != ''">
+    <PackageReference Include="StyleCop.Analyzers" PrivateAssets="all" Condition="'$(ExcludeRestorePackageImports)' == 'true'" />
+    <PackageReference Include="Roslynator.Analyzers" PrivateAssets="all" Condition="'$(ExcludeRestorePackageImports)' == 'true'" />
+    <PackageReference Update="StyleCop.Analyzers;Roslynator.Analyzers" Version="" />
+  </ItemGroup>
+</Project>

@@ -18,6 +18,10 @@ namespace Vellum.Cli.Plugins;
 
 public class CommandPluginHost : ICommandPluginHost
 {
+    public IReadOnlyList<PluginLoadFailure> Failures { get; private set; } = [];
+
+    public IReadOnlyList<string> MissingDirectories { get; private set; } = [];
+
     public List<ICommandPlugin> Discover(IEnumerable<DirectoryPath> pluginPaths)
     {
         List<FileInfo> files = [];
@@ -116,11 +120,5 @@ public class CommandPluginHost : ICommandPluginHost
         return plugins;
     }
 
-    public IReadOnlyList<PluginLoadFailure> Failures { get; private set; } = [];
-
-    public IReadOnlyList<string> MissingDirectories { get; private set; } = [];
-
     private static bool IsPluginType(Type t) => typeof(ICommandPlugin).IsAssignableFrom(t) && !t.IsAbstract;
 }
-
-public record PluginLoadFailure(string AssemblyPath, IReadOnlyList<string> Errors);

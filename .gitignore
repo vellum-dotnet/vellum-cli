@@ -357,3 +357,7 @@ _codeCoverage/
 _packages/
 /.zf/**/extensions/
 coverage*.xml
+
+# Agent artefacts
+.claude/
+.handoff/
