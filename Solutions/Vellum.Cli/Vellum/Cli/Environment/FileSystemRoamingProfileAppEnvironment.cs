@@ -86,7 +86,7 @@ public class FileSystemRoamingProfileAppEnvironment : IAppEnvironment
         get
         {
             // Lets a locally built plugin be loaded without a debugger attached, e.g.
-            // VELLUM_CLI_PLUGIN_PATHS=D:\vellum-cli\Solutions\Vellum.Cli.Cloudinary\bin\Debug\net8.0
+            // VELLUM_CLI_PLUGIN_PATHS=D:\vellum-cli\Solutions\Vellum.Cli.Cloudinary\bin\Debug\net10.0
             // Separate several paths with the platform path separator (';' on Windows).
             // Relative entries are resolved against the current directory, and surrounding
             // double quotes are removed from each entry.
@@ -113,7 +113,7 @@ public class FileSystemRoamingProfileAppEnvironment : IAppEnvironment
 
                 IEnumerable<string> dirs = Directory.EnumerateDirectories(directory!, "*.*", SearchOption.AllDirectories);
 
-                dirs = dirs.Where(f => !Directory.EnumerateDirectories(f, "*.*", SearchOption.TopDirectoryOnly).Any() && f.EndsWith(@"bin\Debug\net8.0"));
+                dirs = dirs.Where(f => !Directory.EnumerateDirectories(f, "*.*", SearchOption.TopDirectoryOnly).Any() && f.EndsWith(@"bin\Debug\net10.0"));
 
                 foreach (string dir in dirs)
                 {
