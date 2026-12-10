@@ -7,9 +7,6 @@ using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using Markdig;
-using Markdig.Extensions.Yaml;
-using Markdig.Syntax;
 using NuGet.Common;
 using NuGet.Configuration;
 using NuGet.Frameworks;
@@ -21,7 +18,6 @@ using NuGet.Resolver;
 using Spectre.IO;
 using Vellum.Cli.Abstractions.Environment;
 using Vellum.Cli.Abstractions.Templates;
-using YamlDotNet.Serialization;
 
 namespace Vellum.Cli.Templates;
 
@@ -52,28 +48,16 @@ public class NuGetTemplatePackageManager : ITemplatePackageManager
 
     private async Task EnrichTemplatePackage(TemplatePackage templatePackage)
     {
-        IDeserializer deserializer = new DeserializerBuilder().IgnoreUnmatchedProperties().IgnoreFields().Build();
-        MarkdownPipeline pipeline = new MarkdownPipelineBuilder()
-            .UseYamlFrontMatter()
-            .Build();
-
         foreach (Template template in templatePackage.Templates)
         {
             string filePath = System.IO.Path.GetFullPath(System.IO.Path.Combine(templatePackage.InstallationPath, template.NestedFilePath));
             string content = await File.ReadAllTextAsync(filePath).ConfigureAwait(false);
 
-            MarkdownDocument doc = Markdown.Parse(content, pipeline);
-            YamlFrontMatterBlock? yamlBlock = doc.Descendants<YamlFrontMatterBlock>().FirstOrDefault();
+            string? contentType = TemplateFrontMatter.ReadContentType(content);
 
-            if (yamlBlock != null)
+            if (contentType != null)
             {
-                string yaml = string.Join(System.Environment.NewLine, yamlBlock.Lines.Lines.Select(stringLine => stringLine.ToString()).Where(value => !string.IsNullOrEmpty(value)));
-                Dictionary<string, dynamic> frontMatter = deserializer.Deserialize<Dictionary<string, dynamic>>(yaml);
-
-                if (frontMatter.TryGetValue("ContentType", out dynamic? contentType))
-                {
-                    template.ContentType = contentType;
-                }
+                template.ContentType = contentType;
             }
         }
     }
